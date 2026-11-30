@@ -43,7 +43,7 @@ class BoardView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         val cell = width / 8f
         var rank = 7
-        for (row in fen.split("/")) {
+        for (row in fen.substringBefore(" ").split("/")) {
             var file = 0
             for (ch in row) {
                 if (ch.isDigit()) {
@@ -105,8 +105,14 @@ class BoardView(context: Context) : View(context) {
             val file = (event.x / cell).toInt().coerceIn(0, 7)
             val row = (event.y / cell).toInt().coerceIn(0, 7)
             onTap?.invoke((7 - row) * 8 + file)
+            performClick()
             return true
         }
-        return super.onTouchEvent(event)
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
     }
 }
