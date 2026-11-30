@@ -1,0 +1,102 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, 'vibe/**']
+  pull_request:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.9'
+
+      - name: Prepare Android SDK
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-$ANDROID_HOME/ndk/26.1.10909125}}"
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      - name: Build native libraries (Rust -> JNI)
+        run: |
+          cargo ndk \
+            -t arm64-v8a -t armeabi-v7a -t x86_64-linux-android \
+            -o ../android-app/app/src/main/jniLibs \
+            build --release
+
+      - name: Build APK
+        working-directory: android-app
+        run: |
+          gradle assembleDebug assembleRelease --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kompo-chess-apk
+          path: android-app/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+
+      - name: Attach APKs to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" \
+            android-app/app/build/outputs/apk/debug/app-debug.apk \
+            android-app/app/build/outputs/apk/release/app-release-unsigned.apk \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+  build-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Test CLI engine
+        run: cargo test --release
+
+      - name: Build CLI
+        run: cargo build --release
+
+      - name: Package CLI
+        run: |
+          mkdir -p dist/kompo
+          cp target/release/kompo README.md LICENSE dist/kompo/
+          tar -czf kompo-cli-linux-x86_64.tar.gz -C dist kompo
+
+      - name: Upload CLI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kompo-cli-linux
+          path: kompo-cli-linux-x86_64.tar.gz
+          if-no-files-found: error

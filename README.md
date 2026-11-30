@@ -58,6 +58,26 @@ Putih: Brilliant=1 Great=2 Best=18 ...
 cargo run --release -- --perft 4
 ```
 
+## 📱 Versi Android (APK)
+
+Tersedia aplikasi Android (GUI papan catur sentuh, engine Rust via JNI):
+
+- Project Android ada di `android-app/` (Kotlin, tanpa dependensi eksternal), jembatan JNI di `android-jni/`.
+- APK di-build otomatis oleh GitHub Actions (`.github/workflows/android.yml`) pada setiap push:
+  1. Buka tab **Actions** → pilih workflow **Build Android APK** → run terbaru
+  2. Unduh artifact **kompo-chess-apk** (berisi `app-debug.apk` & `app-release-unsigned.apk`)
+  3. Salin APK ke HP Android, aktifkan "Install unknown apps", lalu install
+- Fitur aplikasi: ketuk bidak → ketuk kotak tujuan (promosi otomatis ratu), tombol **Baru/Undo/Analisis**, tingkat kesulitan AI (Mudah–Master), dan laporan akurasi + klasifikasi gerak dalam dialog.
+
+Build manual (butuh Android SDK/NDK + Rust target android):
+
+```bash
+cargo install cargo-ndk
+cd android-jni
+cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64-linux-android -o ../android-app/app/src/main/jniLibs build --release
+cd ../android-app && gradle assembleDebug
+```
+
 ## Menjalankan Test
 
 ```bash
