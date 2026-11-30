@@ -121,7 +121,7 @@ class MainActivity : Activity() {
         selected = -1
         if (legalMoves.any { fromOf(it) == sq }) {
             selected = sq
-            legalMoves.filter { fromOf(it) == sq }.forEach { targets = targets + toOf(it) }
+            legalMoves.filter { fromOf(it) == sq }.forEach { targets.add(toOf(it)) }
         }
         boardView.selected = selected
         boardView.targets = targets
