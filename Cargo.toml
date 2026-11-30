@@ -1,0 +1,17 @@
+[package]
+name = "kompo"
+version = "0.1.0"
+edition = "2021"
+description = "Game catur lengkap berbasis Rust: engine AI, analisis akurasi, dan klasifikasi gerak"
+license = "MIT"
+
+[[bin]]
+name = "kompo"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+
+[workspace]
+members = ["android-jni"]

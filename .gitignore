@@ -1,0 +1,7 @@
+/target
+android-app/app/build/
+android-app/.gradle/
+android-app/app/src/main/jniLibs/
+android-app/local.properties
+Cargo.lock.bak
+*.report.txt
